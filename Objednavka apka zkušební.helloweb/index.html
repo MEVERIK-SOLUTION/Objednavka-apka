@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <title>Objednávka digitalizace budovy – WHC</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Jednoduché styly pro přehlednost -->
+  <style>
+    :root {
+      --primary: #0057b8;
+      --primary-dark: #004190;
+      --bg: #f5f7fb;
+      --border: #d4d9e2;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: #111827;
+    }
+
+    header {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      margin: 0;
+    }
+
+    header span {
+      font-size: 0.9rem;
+      color: #6b7280;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1rem;
+    }
+
+    form {
+      background: white;
+      border-radius: 0.75rem;
+      padding: 1.5rem 1.5rem 2rem;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    fieldset {
+      border: none;
+      border-top: 1px solid var(--border);
+      padding-top: 1.2rem;
+      margin-top: 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+
+    fieldset:first-of-type {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    legend {
+      font-weight: 600;
+      padding: 0 0.4rem;
+      color: var(--primary-dark);
+    }
+
+    .field {
+      margin-bottom: 0.9rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    label {
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+    }
+
+    label span.required {
+      color: #dc2626;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="number"],
+    textarea,
+    select {
+      padding: 0.5rem 0.6rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(0, 87, 184, 0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #6b7280;
+      margin-top: 0.15rem;
+    }
+
+    .error {
+      font-size: 0.78rem;
+      color: #b91c1c;
+      margin-top: 0.15rem;
+      display: none;
+    }
+
+    .invalid input,
+    .invalid textarea,
+    .invalid select {
+      border-color: #b91c1c;
+      background: #fef2f2;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.2rem;
+    }
+
+    button {
+      border-radius: 999px;
+      border: none;
+      padding: 0.55rem 1.2rem;
+      font-weight: 500;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    button.primary:hover {
+      background: var(--primary-dark);
+    }
+
+    button.secondary {
+      background: white;
+      color: #111827;
+      border: 1px solid var(--border);
+    }
+
+    button.secondary:hover {
+      background: #f3f4f6;
+    }
+
+    .status {
+      margin-top: 0.8rem;
+      font-size: 0.85rem;
+    }
+
+    .status.ok {
+      color: #166534;
+    }
+
+    .status.fail {
+      color: #b91c1c;
+    }
+
+    @media (min-width: 640px) {
+      .two-cols {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
+  </style>
+
+  <!-- jsPDF z CDN (klientský export do PDF) -->
+  https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Objednávka digitalizace budovy</h1>
+    <span>WHC – služby digitalizace a PENB</span>
+  </div>
+  <div style="text-align:right;font-size:0.8rem;color:#6b7280;">
+    <div>HTML5 formulář</div>
+    <div>Export do PDF</div>
+  </div>
+</header>
+
+<main>
+  <form id="orderForm" novalidate>
+    <!-- Kontaktní údaje -->
+    <fieldset>
+      <legend>Kontaktní údaje objednatele</legend>
+
+      <div class="two-cols">
+        <div class="field" id="field-name">
+          <label for="name">Jméno a příjmení / firma <span class="required">*</span></label>
+          <input type="text" id="name" name="name" required minlength="3" maxlength="120"
+                 placeholder="Jan Novák / ABC s.r.o.">
+          <div class="hint">Uveďte kontaktní osobu nebo název firmy.</div>
+          <div class="error">Prosím zadejte alespoň 3 znaky.</div>
+        </div>
+
+        <div class="field" id="field-email">
+          <label for="email">E‑mail <span class="required">*</span></label>
+          <input type="email" id="email" name="email" required
+                 placeholder="jan.novak@example.com">
+          <div class="hint">Na tento e‑mail zašleme potvrzení objednávky.</div>
+          <div class="error">Prosím zadejte platnou e‑mailovou adresu.</div>
+        </div>
+      </div>
+
+      <div class="two-cols">
+        <div class="field" id="field-phone">
+          <label for="phone">Telefon</label>
+          <input type="text" id="phone" name="phone" placeholder="+420 123 456 789">
+          <div class="hint">Nepovinné, ale usnadní rychlé upřesnění.</div>
+        </div>
+
+        <div class="field" id="field-companyId">
+          <label for="companyId">IČ / DIČ</label>
+          <input type="text" id="companyId" name="companyId" placeholder="12345678 / CZ12345678">
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Informace o budově -->
+    <fieldset>
+      <legend>Informace o budově</legend>
+
+      <div class="field" id="field-buildingName">
+        <label for="buildingName">Název / označení budovy <span class="required">*</span></label>
+        <input type="text" id="buildingName" name="buildingName" required
+               placeholder="Administrativní budova – Písek, Žižkova 10">
+        <div class="error">Prosím vyplňte název nebo označení budovy.</div>
+      </div>
+
+      <div class="two-cols">
+        <div class="field" id="field-address">
+          <label for="address">Adresa budovy <span class="required">*</span></label>
+          <input type="text" id="address" name="address" required
+                 placeholder="Ulice, č.p., PSČ, město">
+          <div class="error">Prosím zadejte adresu budovy.</div>
+        </div>
+
+        <div class="field" id="field-buildingType">
+          <label for="buildingType">Typ budovy <span class="required">*</span></label>
+          <select id="buildingType" name="buildingType" required>
+            <option value="">-- Vyberte typ --</option>
+            <option value="bytovy-dum">Bytový dům</option>
+            <option value="rodinny-dum">Rodinný dům</option>
+            <option value="administrativni">Administrativní budova</option>
+            <option value="prumyslovy">Průmyslový / logistický objekt</option>
+            <option value="jiny">Jiný typ</option>
+          </select>
+          <div class="error">Prosím zvolte typ budovy.</div>
+        </div>
+      </div>
+
+      <div class="two-cols">
+        <div class="field" id="field-floorArea">
+          <label for="floorArea">Podlahová plocha (m²)</label>
+          <input type="number" id="floorArea" name="floorArea" min="1" step="1"
+                 placeholder="např. 2500">
+          <div class="hint">Pokud víte, uveďte orientační celkovou podlahovou plochu.</div>
+        </div>
+
+        <div class="field" id="field-floors">
+          <label for="floors">Počet nadzemních podlaží</label>
+          <input type="number" id="floors" name="floors" min="0" step="1" placeholder="např. 5">
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Objednávané položky -->
+    <fieldset>
+      <legend>Objednávané služby / položky</legend>
+
+      <div class="field">
+        <label>Služby k objednání <span class="required">*</span></label>
+
+        <div class="field" id="field-items">
+          <label>
+            <input type="checkbox" name="items" value="digitalni-model">
+            Tvorba digitálního 3D modelu budovy
+          </label>
+          <label>
+            <input type="checkbox" name="items" value="scanning">
+            Laserové 3D skenování (scan to BIM)
+          </label>
+          <label>
+            <input type="checkbox" name="items" value="penb">
+            Energetický audit / PENB
+          </label>
+          <label>
+            <input type="checkbox" name="items" value="konsultace">
+            Konzultace k NZÚ / modernizaci budovy
+          </label>
+          <label>
+            <input type="checkbox" name="items" value="jine">
+            Jiné (upřesněte v poznámce)
+          </label>
+          <div class="error">Prosím vyberte alespoň jednu službu.</div>
+        </div>
+        <div class="hint">Zaškrtněte všechny služby, o které máte zájem.</div>
+      </div>
+
+      <div class="two-cols">
+        <div class="field" id="field-preferredDate">
+          <label for="preferredDate">Preferovaný termín zahájení</label>
+          <input type="date" id="preferredDate" name="preferredDate">
+        </div>
+
+        <div class="field" id="field-urgency">
+          <label for="urgency">Naléhavost</label>
+          <select id="urgency" name="urgency">
+            <option value="">-- Vyberte --</option>
+            <option value="standard">Standardní (doporučený postup)</option>
+            <option value="zrychlene">Zrychleně</option>
+            <option value="kriticke">Kritické (pevný termín / legislativní lhůty)</option>
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Poznámka -->
+    <fieldset>
+      <legend>Poznámka / upřesnění</legend>
+
+      <div class="field" id="field-note">
+        <label for="note">Poznámka pro WHC tým</label>
+        <textarea id="note" name="note"
+                  placeholder="Stručně popište specifika projektu, dostupnou dokumentaci, požadovaný formát výstupů (např. IFC/Revit) apod."></textarea>
+        <div class="hint">Zde můžete upřesnit např. požadovaný rozsah digitalizace, dostupné podklady, požadované výstupní formáty, vazbu na NZÚ apod.</div>
+        <!-- Validace poznámky zatím nepovinná, ale lze doplnit -->
+      </div>
+    </fieldset>
+
+    <!-- GDPR & souhlas -->
+    <fieldset>
+      <legend>Souhlas</legend>
+
+      <div class="field" id="field-consent">
+        <label>
+          <input type="checkbox" id="consent" name="consent" required>
+          Souhlasím se zpracováním osobních údajů pro účely vyřízení této objednávky.
+        </label>
+        <div class="error">Pro pokračování je nutné udělit souhlas.</div>
+        <div class="hint">Údaje budou použity pouze pro zpracování obchodní nabídky a realizaci služeb.</div>
+      </div>
+    </fieldset>
+
+    <!-- Akce -->
+    <div class="actions">
+      <button type="submit" class="primary">Odeslat objednávku</button>
+      <button type="button" class="secondary" id="btnPdf">Exportovat jako PDF</button>
+      <button type="reset" class="secondary">Vymazat formulář</button>
+    </div>
+
+    <div id="status" class="status" aria-live="polite"></div>
+  </form>
+</main>
+
+<script>
+  // Jednoduchá vlastní validace + hezčí hlášky
+  const form = document.getElementById('orderForm');
+  const statusEl = document.getElementById('status');
+
+  function setFieldValidity(fieldId, isValid, message) {
+    const wrapper = document.getElementById(fieldId);
+    const errorEl = wrapper.querySelector('.error');
+    if (isValid) {
+      wrapper.classList.remove('invalid');
+      if (errorEl) errorEl.style.display = 'none';
+    } else {
+      wrapper.classList.add('invalid');
+      if (errorEl) {
+        errorEl.textContent = message || errorEl.textContent;
+        errorEl.style.display = 'block';
+      }
+    }
+  }
+
+  function validateForm() {
+    let valid = true;
+
+    // Jméno
+    const name = document.getElementById('name').value.trim();
+    if (name.length < 3) {
+      setFieldValidity('field-name', false, 'Prosím zadejte alespoň 3 znaky.');
+      valid = false;
+    } else {
+      setFieldValidity('field-name', true);
+    }
+
+    // Email
+    const emailInput = document.getElementById('email');
+    if (!emailInput.value.trim() || !emailInput.checkValidity()) {
+      setFieldValidity('field-email', false, 'Prosím zadejte platný e‑mail.');
+      valid = false;
+    } else {
+      setFieldValidity('field-email', true);
+    }
+
+    // Název budovy
+    const buildingName = document.getElementById('buildingName').value.trim();
+    if (!buildingName) {
+      setFieldValidity('field-buildingName', false, 'Prosím vyplňte název/označení budovy.');
+      valid = false;
+    } else {
+      setFieldValidity('field-buildingName', true);
+    }
+
+    // Adresa budovy
+    const address = document.getElementById('address').value.trim();
+    if (!address) {
+      setFieldValidity('field-address', false, 'Prosím zadejte adresu budovy.');
+      valid = false;
+    } else {
+      setFieldValidity('field-address', true);
+    }
+
+    // Typ budovy
+    const buildingType = document.getElementById('buildingType');
+    if (!buildingType.value) {
+      setFieldValidity('field-buildingType', false, 'Prosím zvolte typ budovy.');
+      valid = false;
+    } else {
+      setFieldValidity('field-buildingType', true);
+    }
+
+    // Položky – alespoň jedna služba
+    const items = Array.from(document.querySelectorAll('input[name="items"]:checked'));
+    if (items.length === 0) {
+      setFieldValidity('field-items', false, 'Prosím vyberte alespoň jednu službu.');
+      valid = false;
+    } else {
+      setFieldValidity('field-items', true);
+    }
+
+    // Souhlas
+    const consent = document.getElementById('consent').checked;
+    if (!consent) {
+      setFieldValidity('field-consent', false, 'Pro odeslání je třeba souhlas se zpracováním údajů.');
+      valid = false;
+    } else {
+      setFieldValidity('field-consent', true);
+    }
+
+    return valid;
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); // standardně neodesíláme na server
+    const valid = validateForm();
+
+    if (!valid) {
+      statusEl.textContent = 'Formulář obsahuje chyby. Prosím zkontrolujte zvýrazněná pole.';
+      statusEl.className = 'status fail';
+      return;
+    }
+
+    // Zde by šlo doplnit odeslání na backend (fetch / AJAX)
+    statusEl.textContent = 'Objednávka byla lokálně zvalidována. Zde napojte odeslání na server / API WHC.';
+    statusEl.className = 'status ok';
+  });
+
+  // Export do PDF pomocí jsPDF
+  document.getElementById('btnPdf').addEventListener('click', function () {
+    const valid = validateForm();
+    if (!valid) {
+      statusEl.textContent = 'Před exportem do PDF prosím opravte chyby formuláře.';
+      statusEl.className = 'status fail';
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const companyId = document.getElementById('companyId').value.trim();
+    const buildingName = document.getElementById('buildingName').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const buildingType = document.getElementById('buildingType').value;
+    const floorArea = document.getElementById('floorArea').value;
+    const floors = document.getElementById('floors').value;
+    const preferredDate = document.getElementById('preferredDate').value;
+    const urgency = document.getElementById('urgency').value;
+    const note = document.getElementById('note').value.trim();
+    const items = Array.from(document.querySelectorAll('input[name="items"]:checked'))
+      .map(el => el.nextSibling.textContent.trim());
+
+    let y = 15;
+    doc.setFontSize(14);
+    doc.text('Objednávka digitalizace budovy – WHC', 10, y);
+    y += 8;
+
+    doc.setFontSize(10);
+    doc.text('Kontaktní údaje', 10, y);
+    y += 6;
+    doc.text(`Jméno / firma: ${name}`, 10, y); y += 5;
+    doc.text(`E‑mail: ${email}`, 10, y); y += 5;
+    if (phone) { doc.text(`Telefon: ${phone}`, 10, y); y += 5; }
+    if (companyId) { doc.text(`IČ / DIČ: ${companyId}`, 10, y); y += 5; }
+
+    y += 3;
+    doc.text('Informace o budově', 10, y);
+    y += 6;
+    doc.text(`Název/označení: ${buildingName}`, 10, y); y += 5;
+    doc.text(`Adresa: ${address}`, 10, y); y += 5;
+    if (buildingType) { doc.text(`Typ budovy: ${buildingType}`, 10, y); y += 5; }
+    if (floorArea) { doc.text(`Podlahová plocha: ${floorArea} m²`, 10, y); y += 5; }
+    if (floors) { doc.text(`Počet nadzemních podlaží: ${floors}`, 10, y); y += 5; }
+
+    y += 3;
+    doc.text('Objednávané služby', 10, y);
+    y += 6;
+    if (items.length) {
+      items.forEach(item => {
+        doc.text(`• ${item}`, 10, y);
+        y += 5;
+      });
+    }
+
+    if (preferredDate || urgency) {
+      y += 3;
+      if (preferredDate) {
+        doc.text(`Preferovaný termín zahájení: ${preferredDate}`, 10, y);
+        y += 5;
+      }
+      if (urgency) {
+        doc.text(`Naléhavost: ${urgency}`, 10, y);
+        y += 5;
+      }
+    }
+
+    if (note) {
+      y += 3;
+      doc.text('Poznámka:', 10, y);
+      y += 5;
+      // automatické zalomení
+      const splitNote = doc.splitTextToSize(note, 190);
+      doc.text(splitNote, 10, y);
+    }
+
+    doc.save('objednavka-digitalizace-budovy.pdf');
+    statusEl.textContent = 'PDF bylo vygenerováno.';
+    statusEl.className = 'status ok';
+  });
+</script>
+</body>
+</html>
